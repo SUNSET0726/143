@@ -1,0 +1,468 @@
+{
+  "id": "143-peek-active-sleep-template",
+  "name": "143（peek/主动/睡眠静默）",
+  "description": "主动巡检：屏幕 peek、可选视觉与环境输入；首次疑似睡眠允许回复，连续疑似睡眠静默，活动后自动解锁。睡眠判断仅为推测。",
+  "nodes": [
+    {
+      "__type": "com.ai.assistance.operit.data.model.TriggerNode",
+      "id": "t",
+      "name": "定时看",
+      "triggerType": "schedule",
+      "triggerConfig": {
+        "enabled": "true",
+        "interval_ms": "3600000",
+        "repeat": "true",
+        "schedule_type": "interval"
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.TriggerNode",
+      "id": "mt",
+      "name": "手动唤醒",
+      "position": {
+        "y": 220.0
+      },
+      "triggerConfig": {
+        "enabled": "true"
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.TriggerNode",
+      "id": "sp",
+      "name": "语音唤醒",
+      "position": {
+        "y": 440.0
+      },
+      "triggerType": "speech",
+      "triggerConfig": {
+        "pattern": ".*(烬先生看看|先生看看|纪烬看看).*",
+        "ignore_case": "true",
+        "require_final": "true",
+        "cooldown_ms": "5000"
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "peek",
+      "name": "抓一屏",
+      "position": {
+        "x": 360.0
+      },
+      "actionType": "super_admin:shell",
+      "actionConfig": {
+        "command": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "sh /sdcard/Download/Operit/workflow/scripts/peek_eye.sh"
+        }
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "shot",
+      "name": "截图",
+      "description": "Shizuku 截图到 eye_shot.png（proot 内不能截图）",
+      "position": {
+        "x": 360.0,
+        "y": 220.0
+      },
+      "actionType": "super_admin:shell",
+      "actionConfig": {
+        "command": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "mkdir -p /sdcard/Download/Operit/state && screencap -p /sdcard/Download/Operit/state/eye_shot.png"
+        }
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "vision",
+      "name": "本地视觉识图",
+      "position": {
+        "x": 360.0,
+        "y": 440.0
+      },
+      "actionType": "super_admin:terminal",
+      "actionConfig": {
+        "command": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "python3 /sdcard/Download/Operit/workflow/143/peek_enrich.py"
+        },
+        "timeoutMs": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "90000"
+        }
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "w",
+      "name": "眼睛筛屏",
+      "position": {
+        "x": 360.0,
+        "y": 660.0
+      },
+      "actionType": "super_admin:shell",
+      "actionConfig": {
+        "command": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "sh /sdcard/Download/Operit/workflow/scripts/screen_watch_v2.sh"
+        }
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ConditionNode",
+      "id": "c",
+      "name": "有值得看的吗",
+      "position": {
+        "x": 360.0,
+        "y": 880.0
+      },
+      "left": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+        "nodeId": "w"
+      },
+      "operator": "CONTAINS",
+      "right": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+        "value": "PROCEED"
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExtractNode",
+      "id": "x_msg",
+      "name": "剥出消息",
+      "position": {
+        "x": 360.0,
+        "y": 1100.0
+      },
+      "source": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+        "nodeId": "w"
+      },
+      "expression": "(?s)PROCEED(.*)",
+      "group": 1
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "list",
+      "name": "取当前窗口",
+      "position": {
+        "x": 360.0,
+        "y": 1320.0
+      },
+      "actionType": "extended_chat:list_chats",
+      "actionConfig": {
+        "limit": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "5"
+        }
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExtractNode",
+      "id": "x_id",
+      "name": "抽窗口ID",
+      "position": {
+        "x": 360.0,
+        "y": 1540.0
+      },
+      "source": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+        "nodeId": "list"
+      },
+      "mode": "JSON",
+      "expression": "data.currentChatId"
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "chat_ball",
+      "name": "启动悬浮球",
+      "position": {
+        "x": 360.0,
+        "y": 1760.0
+      },
+      "actionType": "start_chat_service",
+      "actionConfig": {
+        "initial_mode": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "BALL"
+        },
+        "keep_if_exists": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "true"
+        }
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "chat_send",
+      "name": "纪烬悬浮唤醒",
+      "position": {
+        "x": 360.0,
+        "y": 1980.0
+      },
+      "actionType": "send_message_to_ai",
+      "actionConfig": {
+        "chat_id": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+          "nodeId": "x_id"
+        },
+        "hide_user_message": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "true"
+        },
+        "message": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+          "nodeId": "x_msg"
+        },
+        "persist_turn": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "true"
+        },
+        "runtime": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "floating"
+        }
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "eye_gate",
+      "name": "同频闸",
+      "position": {
+        "x": -360.0
+      },
+      "actionType": "super_admin:shell",
+      "actionConfig": {
+        "command": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "sh /sdcard/Download/Operit/workflow/scripts/patrol_gate.sh"
+        }
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ConditionNode",
+      "id": "eye_cond",
+      "name": "刚跑过就跳过",
+      "position": {
+        "x": -360.0,
+        "y": 220.0
+      },
+      "left": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+        "nodeId": "eye_gate"
+      },
+      "operator": "CONTAINS",
+      "right": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+        "value": "GO"
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "manual_gate",
+      "name": "手动原子闸",
+      "actionType": "super_admin:shell",
+      "actionConfig": {
+        "command": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "sh /sdcard/Download/Operit/workflow/scripts/patrol_gate.sh manual"
+        }
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ConditionNode",
+      "id": "manual_cond",
+      "name": "手动锁可用",
+      "left": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+        "nodeId": "manual_gate"
+      },
+      "operator": "CONTAINS",
+      "right": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+        "value": "GO"
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "release",
+      "name": "释放眼睛锁",
+      "actionType": "super_admin:shell",
+      "actionConfig": {
+        "command": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "sh /sdcard/Download/Operit/workflow/scripts/patrol_release.sh"
+        }
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "sleep_gate",
+      "name": "睡眠气泡锁",
+      "actionType": "super_admin:terminal",
+      "actionConfig": {
+        "command": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "sh /sdcard/Download/Operit/workflow/scripts/sleep_bubble_gate.sh"
+        },
+        "timeoutMs": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "10000"
+        }
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ConditionNode",
+      "id": "sleep_cond",
+      "name": "非二次睡眠静默",
+      "left": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+        "nodeId": "sleep_gate"
+      },
+      "operator": "NOT_CONTAINS",
+      "right": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+        "value": "SLEEP_LOCK_SILENT"
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "c_t_gate",
+      "sourceNodeId": "t",
+      "targetNodeId": "eye_gate",
+      "condition": "on_success"
+    },
+    {
+      "id": "eye_cg",
+      "sourceNodeId": "eye_gate",
+      "targetNodeId": "eye_cond",
+      "condition": "on_success"
+    },
+    {
+      "id": "eye_cc",
+      "sourceNodeId": "eye_cond",
+      "targetNodeId": "peek",
+      "condition": "true"
+    },
+    {
+      "id": "eye_cge",
+      "sourceNodeId": "eye_gate",
+      "targetNodeId": "peek",
+      "condition": "on_error"
+    },
+    {
+      "id": "c_peek_shot",
+      "sourceNodeId": "peek",
+      "targetNodeId": "shot"
+    },
+    {
+      "id": "c_shot_vision",
+      "sourceNodeId": "shot",
+      "targetNodeId": "vision"
+    },
+    {
+      "id": "c_vision_w",
+      "sourceNodeId": "vision",
+      "targetNodeId": "w"
+    },
+    {
+      "id": "c2",
+      "sourceNodeId": "w",
+      "targetNodeId": "c",
+      "condition": "on_success"
+    },
+    {
+      "id": "c4",
+      "sourceNodeId": "x_msg",
+      "targetNodeId": "list",
+      "condition": "on_success"
+    },
+    {
+      "id": "c5",
+      "sourceNodeId": "list",
+      "targetNodeId": "x_id",
+      "condition": "on_success"
+    },
+    {
+      "id": "c_id_ball",
+      "sourceNodeId": "x_id",
+      "targetNodeId": "chat_ball",
+      "condition": "on_success"
+    },
+    {
+      "id": "c_send",
+      "sourceNodeId": "chat_ball",
+      "targetNodeId": "chat_send",
+      "condition": "on_success"
+    },
+    {
+      "id": "c_mt_mgate",
+      "sourceNodeId": "mt",
+      "targetNodeId": "manual_gate",
+      "condition": "on_success"
+    },
+    {
+      "id": "c_sp_mgate",
+      "sourceNodeId": "sp",
+      "targetNodeId": "manual_gate",
+      "condition": "on_success"
+    },
+    {
+      "id": "c_mgate_mcond",
+      "sourceNodeId": "manual_gate",
+      "targetNodeId": "manual_cond",
+      "condition": "on_success"
+    },
+    {
+      "id": "c_mcond_peek",
+      "sourceNodeId": "manual_cond",
+      "targetNodeId": "peek",
+      "condition": "true"
+    },
+    {
+      "id": "c_c_release",
+      "sourceNodeId": "c",
+      "targetNodeId": "release",
+      "condition": "false"
+    },
+    {
+      "id": "c_send_release",
+      "sourceNodeId": "chat_send",
+      "targetNodeId": "release",
+      "condition": "on_success"
+    },
+    {
+      "id": "c_senderr_release",
+      "sourceNodeId": "chat_send",
+      "targetNodeId": "release",
+      "condition": "on_error"
+    },
+    {
+      "id": "c_sleep_gate",
+      "sourceNodeId": "c",
+      "targetNodeId": "sleep_gate",
+      "condition": "true"
+    },
+    {
+      "id": "sleep_gate_cond",
+      "sourceNodeId": "sleep_gate",
+      "targetNodeId": "sleep_cond",
+      "condition": "on_success"
+    },
+    {
+      "id": "sleep_cond_xmsg",
+      "sourceNodeId": "sleep_cond",
+      "targetNodeId": "x_msg",
+      "condition": "true"
+    },
+    {
+      "id": "sleep_cond_release",
+      "sourceNodeId": "sleep_cond",
+      "targetNodeId": "release",
+      "condition": "false"
+    }
+  ],
+  "enabled": false
+}
