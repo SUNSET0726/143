@@ -1,0 +1,25 @@
+{
+  "name": "143（peek/主动/睡眠静默）",
+  "id": "143-peek-active-sleep",
+  "version": "1.0.1",
+  "type": "workflow-bundle",
+  "entry": "install.sh",
+  "workflow": "template/workflow.template.json",
+  "modules": {
+    "core": "required",
+    "vision": "optional",
+    "camera": "optional"
+  },
+  "privacy": {
+    "sleep_inference": "estimate_only",
+    "camera_default": "off",
+    "remote_upload": "depends_on_adapter"
+  },
+  "author": [
+    "朝朝",
+    "纪烬（AI）"
+  ],
+  "owner": "朝朝",
+  "license": "143-NC-Remix-1.0",
+  "license_file": "LICENSE.md"
+}
